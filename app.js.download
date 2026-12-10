@@ -1,0 +1,335 @@
+const imageBase = '/manus-storage/public/async-images/vtBDn3hPbNKRYf5TgYmiL0/';
+const artworks = [
+  {
+    id: 'tidal-memory', title: 'Tidal Memory', artist: 'Chen Zhiwei', category: 'Painting', year: '2026',
+    medium: 'Oil and mineral pigments on canvas', size: '80 × 100 cm', image: imageBase + 'image-2.webp',
+    description: 'When the sea recedes, more than a tide line remains. Layering deep blues and coral reds, Chen Zhiwei traces how memory returns to the body and quietly changes shape. The painting feels like a breathing coastline, moving between clarity and blur.',
+    bio: 'Chen Zhiwei works with color and landscape, exploring coastal memory and embodied perception. Her paintings return like the tide, letting personal experience mingle with the rhythms of nature.'
+  },
+  {
+    id: 'glass-study', title: 'A Study of Light', artist: "Xu Ting'an", category: 'Sculpture', year: '2025',
+    medium: 'Blown glass and metal', size: 'Dimensions vary by site', image: imageBase + 'image-3.webp',
+    description: 'A group of clear, irregular glass forms refracts light into quiet color. The work seems to shift as the viewer moves. Glass cannot hold light, yet it makes light unmistakably present.',
+    bio: 'Xu Ting’an experiments with space through glass, metal, and light. Starting from familiar objects, she invites everyday materials to reveal another scale.'
+  },
+  {
+    id: 'paper-garden', title: 'The Paper Garden', artist: 'Lin Yuqing', category: 'Mixed media', year: '2026',
+    medium: 'Handmade paper, botanical dyes, and collage', size: '42 × 59.4 cm', image: imageBase + 'image-4.webp',
+    description: 'Layers of handmade paper form a garden with no need to arrive. Cuts, fibers, and botanical dyes hold traces of time; each layer feels like a careful approach.',
+    bio: 'Lin Yuqing works with paper, botanical dyes, and hand processes, asking what time a material can carry. Gathering, waiting, and folding again are all part of her practice.'
+  },
+  {
+    id: 'afterimage', title: 'Shapes Left by Light', artist: 'Zhou Yicheng', category: 'Digital art', year: '2025',
+    medium: 'Single-channel video and generative imagery', size: 'Video loop · 06:24', image: imageBase + 'image-5.webp',
+    description: 'Color seems to appear just as it begins to fade. Zhou Yicheng shapes a moving-image study of memory’s afterimage: when the eye turns away, does the form still exist?',
+    bio: 'Zhou Yicheng creates moving images and digital installations, exploring how technology preserves, translates, and forgets memory. Slowly shifting light invites viewers to notice the time of looking.'
+  }
+];
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const savedKey = 'stillroom-saved-artworks-v1';
+let saved = new Set(JSON.parse(localStorage.getItem(savedKey) || '[]'));
+let activeCategory = 'All';
+let favoritesOnly = false;
+let searchText = '';
+let toastTimer;
+const grid = $('#artworkGrid');
+const modalBackdrop = $('#modalBackdrop');
+const modalContent = $('#modalContent');
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+function render() {
+  const visible = artworks.filter(work =>
+    (activeCategory === 'All' || work.category === activeCategory) &&
+    (!favoritesOnly || saved.has(work.id)) &&
+    (!searchText || `${work.title} ${work.artist} ${work.category} ${work.medium}`.toLowerCase().includes(searchText.toLowerCase()))
+  );
+
+  grid.innerHTML = visible.map(work => `
+    <article class="art-card">
+      <div class="art-visual" data-open-work="${work.id}" role="button" tabindex="0" aria-label="View details for ${escapeHtml(work.title)}">
+        <img src="${work.image}" alt="${escapeHtml(work.title)}, ${escapeHtml(work.category)} by ${escapeHtml(work.artist)}" loading="lazy">
+        <span class="work-number">SR — 0${artworks.indexOf(work) + 1}</span>
+        <button class="favorite-button ${saved.has(work.id) ? 'is-saved' : ''}" data-save="${work.id}" aria-label="${saved.has(work.id) ? 'Remove from saved' : 'Save'} ${escapeHtml(work.title)}" aria-pressed="${saved.has(work.id)}">${saved.has(work.id) ? '♥' : '♡'}</button>
+      </div>
+      <div class="art-info">
+        <div class="art-topline"><span class="art-category">${escapeHtml(work.category)}</span><span class="art-year">${escapeHtml(work.year)}</span></div>
+        <h3 class="art-title" data-open-work="${work.id}">${escapeHtml(work.title)}</h3>
+        <p class="artist-name" data-open-artist="${escapeHtml(work.artist)}">${escapeHtml(work.artist)}</p>
+    <p class="art-medium">${escapeHtml(work.medium)}</p>
+  </div>
+  </article>`).join('');
+
+  $('#emptyState').hidden = visible.length > 0;
+  const workNoun = visible.length === 1 ? 'work' : 'works';
+  $('#resultStatus').textContent = favoritesOnly ? `Saved works · ${visible.length}` : `Showing ${visible.length} ${workNoun}`;
+  $('#savedCount').textContent = saved.size;
+  $('#savedToggle').setAttribute('aria-pressed', favoritesOnly);
+  $('#savedToggle .saved-heart').textContent = favoritesOnly ? '♥' : '♡';
+  $('#clearFilters').hidden = activeCategory === 'All' && !searchText && !favoritesOnly;
+  $$('.filter-chip').forEach(button => button.classList.toggle('selected', button.dataset.category === activeCategory));
+}
+
+function showToast(text) {
+  const toast = $('#toast');
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2100);
+}
+
+function toggleSaved(id) {
+  if (saved.has(id)) {
+    saved.delete(id);
+    showToast('Removed from saved works');
+  } else {
+    saved.add(id);
+    showToast('Added to saved works');
+  }
+  localStorage.setItem(savedKey, JSON.stringify([...saved]));
+  render();
+}
+
+function openModal(html) {
+  modalContent.innerHTML = html;
+  modalBackdrop.hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#modalClose').focus();
+}
+
+function closeModal() {
+  modalBackdrop.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function openWork(id) {
+  const work = artworks.find(item => item.id === id);
+  if (!work) return;
+  openModal(`
+    <img class="modal-art-image" src="${work.image}" alt="${escapeHtml(work.title)}">
+    <div class="modal-copy">
+      <p class="modal-kicker">${escapeHtml(work.category)} / ${escapeHtml(work.year)}</p>
+      <h2 id="modalTitle">${escapeHtml(work.title)}</h2>
+      <p class="modal-artist" data-open-artist="${escapeHtml(work.artist)}">${escapeHtml(work.artist)} <span style="color:var(--accent)">↗</span></p>
+      <p class="modal-description">${escapeHtml(work.description)}</p>
+      <div class="modal-facts"><span><strong>Medium</strong>${escapeHtml(work.medium)}</span><span><strong>Dimensions</strong>${escapeHtml(work.size)}</span></div>
+      <button class="modal-save" data-save="${work.id}">${saved.has(work.id) ? '♥　Saved' : '♡　Save artwork'}</button>
+    </div>`);
+}
+
+function openArtist(name) {
+  const artistWorks = artworks.filter(work => work.artist === name);
+  const bio = artistWorks[0]?.bio || 'An artist exploring the ways we look and feel.';
+  openModal(`
+    <div class="artist-modal-copy">
+      <p class="modal-kicker">ARTIST PROFILE</p>
+      <h2 id="modalTitle">${escapeHtml(name)}</h2>
+      <p class="modal-artist">Artist in the online exhibition <em>The Edge of Perception</em></p>
+      <p class="modal-description">${escapeHtml(bio)}</p>
+      <div class="artist-works"><p class="artist-works-title">Works on view</p>${artistWorks.map(work => `<button class="artist-work-chip" data-open-work="${work.id}">${escapeHtml(work.title)} ↗</button>`).join('')}</div>
+    </div>`);
+}
+
+function openExhibition() {
+  openModal(`
+    <div class="exhibition-modal">
+      <img class="exhibit-image" src="${imageBase}image-1.webp" alt="Installation from The Edge of Perception">
+      <p class="modal-kicker">ONLINE EXHIBITION / 2026–2027</p>
+      <h2 id="modalTitle">The Edge of Perception</h2>
+      <p class="modal-artist">Curated by Lin Yi-An</p>
+      <p class="modal-description">When we touch a material, memory takes shape. Through light, paper, and traces of everyday life, four artists invite us to notice the small moments that often go unseen. This exhibition looks at how seeing begins. There is no need to rush toward an answer; bring your own sensations and begin with the first work.</p>
+      <div class="modal-facts"><span><strong>On view</strong>Now through March 31, 2027</span><span><strong>Works</strong>Painting · Sculpture · Mixed media · Digital art</span><span><strong>Access</strong>Free online viewing</span></div>
+      <button class="modal-save" data-scroll-artworks>Browse the artworks ↗</button>
+    </div>`);
+}
+
+function resetFilters() {
+  activeCategory = 'All';
+  favoritesOnly = false;
+  searchText = '';
+  $('#artSearch').value = '';
+  render();
+}
+
+grid.addEventListener('click', event => {
+  const saveButton = event.target.closest('[data-save]');
+  if (saveButton) {
+    event.stopPropagation();
+    toggleSaved(saveButton.dataset.save);
+    return;
+  }
+  const work = event.target.closest('[data-open-work]');
+  if (work) openWork(work.dataset.openWork);
+  const artist = event.target.closest('[data-open-artist]');
+  if (artist) openArtist(artist.dataset.openArtist);
+});
+
+grid.addEventListener('keydown', event => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-open-work]')) {
+    event.preventDefault();
+    openWork(event.target.dataset.openWork);
+  }
+});
+
+modalContent.addEventListener('click', event => {
+  const saveButton = event.target.closest('[data-save]');
+  if (saveButton) {
+    toggleSaved(saveButton.dataset.save);
+    const activeSaveButton = document.querySelector('.modal-save');
+    if (activeSaveButton) activeSaveButton.textContent = saved.has(saveButton.dataset.save) ? '♥　Saved' : '♡　Save artwork';
+    return;
+  }
+  const work = event.target.closest('[data-open-work]');
+  if (work) {
+    openWork(work.dataset.openWork);
+    return;
+  }
+  const artist = event.target.closest('[data-open-artist]');
+  if (artist) {
+    openArtist(artist.dataset.openArtist);
+    return;
+  }
+  if (event.target.closest('[data-scroll-artworks]')) {
+    closeModal();
+    $('#artworks').scrollIntoView({ behavior: 'smooth' });
+  }
+});
+
+$$('.filter-chip').forEach(button => button.addEventListener('click', () => {
+  activeCategory = button.dataset.category;
+  favoritesOnly = false;
+  render();
+}));
+$('#artSearch').addEventListener('input', event => {
+  searchText = event.target.value.trim();
+  favoritesOnly = false;
+  render();
+});
+$('#savedToggle').addEventListener('click', () => {
+  favoritesOnly = !favoritesOnly;
+  activeCategory = 'All';
+  render();
+  $('#artworks').scrollIntoView({ behavior: 'smooth' });
+});
+$('#clearFilters').addEventListener('click', resetFilters);
+$('#resetSearch').addEventListener('click', resetFilters);
+$('#featuredExhibition').addEventListener('click', event => {
+  if (!event.target.closest('a')) openExhibition();
+});
+$('#featuredExhibition').addEventListener('keydown', event => {
+  if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('a,button')) {
+    event.preventDefault();
+    openExhibition();
+  }
+});
+$('#modalClose').addEventListener('click', closeModal);
+modalBackdrop.addEventListener('click', event => {
+  if (event.target === modalBackdrop) closeModal();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !modalBackdrop.hidden) closeModal();
+  if (event.key === '/' && !event.target.matches('input,textarea')) {
+    event.preventDefault();
+    $('#artSearch').focus();
+  }
+});
+$('#menuToggle').addEventListener('click', () => {
+  const nav = $('.main-nav');
+  const open = nav.classList.toggle('open');
+  $('#menuToggle').setAttribute('aria-expanded', open);
+});
+$$('.main-nav a').forEach(link => link.addEventListener('click', () => {
+  $('.main-nav').classList.remove('open');
+  $('#menuToggle').setAttribute('aria-expanded', 'false');
+}));
+$('.search-open').addEventListener('click', () => {
+  $('#artSearch').focus();
+  $('#artworks').scrollIntoView({ behavior: 'smooth' });
+});
+
+$('#artistList').innerHTML = [...new Set(artworks.map(work => work.artist))].map((name, index) => {
+  const work = artworks.find(item => item.artist === name);
+  return `<article class="artist-row" data-open-artist="${escapeHtml(name)}" role="button" tabindex="0"><span class="artist-index">0${index + 1}</span><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(work.category)} · ${escapeHtml(work.medium)}</p></div><span class="artist-arrow" aria-hidden="true">↗</span></article>`;
+}).join('');
+$('#artistList').addEventListener('click', event => {
+  const row = event.target.closest('[data-open-artist]');
+  if (row) openArtist(row.dataset.openArtist);
+});
+$('#artistList').addEventListener('keydown', event => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-open-artist]')) {
+    event.preventDefault();
+    openArtist(event.target.dataset.openArtist);
+  }
+});
+render();
+
+// Exhibition image gallery inspired by the referenced chapter-detail structure.
+const chapterSlides = [
+  { src: '/assets/banana-logo-white.png', alt: 'Banana logo on a white background', caption: '', logo: true },
+  { src: imageBase + 'image-1.webp', alt: 'Light falls across an installation made of sheer fabric, paper, and glass', caption: 'The Edge of Perception · Gallery view' },
+  { src: imageBase + 'image-2.webp', alt: 'Tidal Memory, an oil painting by Chen Zhiwei', caption: 'Chen Zhiwei · Tidal Memory' },
+  { src: imageBase + 'image-3.webp', alt: 'A Study of Light, a blown-glass sculpture by Xu Ting’an', caption: 'Xu Ting’an · A Study of Light' },
+  { src: imageBase + 'image-4.webp', alt: 'The Paper Garden, a handmade paper collage by Lin Yuqing', caption: 'Lin Yuqing · The Paper Garden' }
+];
+let chapterSlideIndex = 0;
+const galleryImage = $('#galleryImage');
+const galleryRatio = $('#galleryRatio');
+const galleryCaption = $('#galleryCaption');
+const galleryThumbs = $('#galleryThumbs');
+const chapterGallery = $('#chapterGallery');
+
+function showChapterSlide(index) {
+  chapterSlideIndex = (index + chapterSlides.length) % chapterSlides.length;
+  const slide = chapterSlides[chapterSlideIndex];
+  const isLogoSlide = Boolean(slide.logo);
+  galleryImage.src = slide.src;
+  galleryImage.alt = slide.alt;
+  galleryImage.closest('.gallery-stage').classList.toggle('is-logo-slide', isLogoSlide);
+  chapterGallery.classList.toggle('is-logo-slide', isLogoSlide);
+  $('.hero').classList.toggle('is-logo-slide', isLogoSlide);
+  galleryRatio.textContent = `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
+  galleryCaption.textContent = slide.caption;
+  $$('.gallery-thumb').forEach((button, itemIndex) => {
+    button.classList.toggle('active', itemIndex === chapterSlideIndex);
+    button.setAttribute('aria-current', itemIndex === chapterSlideIndex ? 'true' : 'false');
+  });
+}
+
+if (galleryImage) {
+  galleryThumbs.innerHTML = chapterSlides.map((slide, index) => {
+    const label = slide.logo ? 'Show Banana logo' : `Show image ${index + 1}`;
+    return `<button class="gallery-thumb ${index === 0 ? 'active' : ''}" data-gallery-index="${index}" aria-label="${label}" aria-current="${index === 0 ? 'true' : 'false'}"><img src="${slide.src}" alt="" loading="lazy"><span>0${index + 1}</span></button>`;
+  }).join('');
+  $('#galleryPrev').addEventListener('click', () => showChapterSlide(chapterSlideIndex - 1));
+  $('#galleryNext').addEventListener('click', () => showChapterSlide(chapterSlideIndex + 1));
+  galleryThumbs.addEventListener('click', event => {
+    const button = event.target.closest('[data-gallery-index]');
+    if (button) showChapterSlide(Number(button.dataset.galleryIndex));
+  });
+  $('#galleryViewAll').addEventListener('click', () => {
+    galleryThumbs.hidden = false;
+    $('#galleryViewAll').hidden = true;
+    $('#galleryViewAll').setAttribute('aria-expanded', 'true');
+    $('#galleryClose').hidden = false;
+    $('#galleryClose').setAttribute('aria-expanded', 'true');
+    $('#galleryClose').focus();
+  });
+  $('#galleryClose').addEventListener('click', () => {
+    galleryThumbs.hidden = true;
+    $('#galleryViewAll').hidden = false;
+    $('#galleryViewAll').setAttribute('aria-expanded', 'false');
+    $('#galleryClose').setAttribute('aria-expanded', 'false');
+    $('#galleryClose').hidden = true;
+    $('#galleryViewAll').focus();
+  });
+  $('#chapterGallery').addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') showChapterSlide(chapterSlideIndex - 1);
+    if (event.key === 'ArrowRight') showChapterSlide(chapterSlideIndex + 1);
+  });
+}

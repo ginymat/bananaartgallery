@@ -1109,5 +1109,25 @@ html, body { background: #0b1f3a; color: #f7faff; }
 }
 .gallery-stage.is-first-slide .gallery-brand-overlay { display: block; }
 @media (max-width: 660px) {
-  .gallery-brand-overlay { top: 74px; right: 16px; width: 62px; }
+  .gallery-brand-overlay { top: 74px; right: 16px; width: 62px; }}
+
+/* Prevent Banana logo flashing */
+
+.gallery-main-image {
+  transition: none !important;
+  animation: none !important;
 }
+
+.gallery-stage.is-logo-slide .gallery-main-image {
+  object-fit: contain;
+  object-position: center;
+}
+
+.gallery-stage:not(.is-logo-slide) .gallery-main-image {
+  transform: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+  

@@ -285,32 +285,72 @@ const galleryThumbs = $('#galleryThumbs');
 const chapterGallery = $('#chapterGallery');
 
 function showChapterSlide(index) {
-  chapterSlideIndex = (index + chapterSlides.length) % chapterSlides.length;
+  let slideRequestId = 0;
 
-  const slide = chapterSlides[chapterSlideIndex];
+function showChapterSlide(index) {
+  const newIndex =
+    (index + chapterSlides.length) % chapterSlides.length;
+
+  const slide = chapterSlides[newIndex];
   const isLogoSlide = Boolean(slide.logo);
+  const requestId = ++slideRequestId;
 
-  // Update slide layout before changing the image
-  galleryImage.closest('.gallery-stage').classList.toggle('is-logo-slide', isLogoSlide);
-  chapterGallery.classList.toggle('is-logo-slide', isLogoSlide);
-  $('.hero').classList.toggle('is-logo-slide', isLogoSlide);
+  // Hide the previous image immediately
+  galleryImage.style.visibility = 'hidden';
 
-  // Update image
-  galleryImage.src = slide.src;
-  galleryImage.alt = slide.alt;
+  // Preload the next image
+  const nextImage = new Image();
 
-  // Update slide counter and caption
-  galleryRatio.textContent = `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
-  galleryCaption.textContent = slide.caption;
+  nextImage.onload = function () {
+    if (requestId !== slideRequestId) return;
 
-  // Update thumbnail selection
-  $$('.gallery-thumb').forEach((button, itemIndex) => {
-    button.classList.toggle('active', itemIndex === chapterSlideIndex);
-    button.setAttribute(
-      'aria-current',
-      itemIndex === chapterSlideIndex ? 'true' : 'false'
+    // Update the layout
+    galleryImage.closest('.gallery-stage')
+      .classList.toggle('is-logo-slide', isLogoSlide);
+
+    chapterGallery.classList.toggle(
+      'is-logo-slide', isLogoSlide
     );
-  });
+
+    $('.hero').classList.toggle(
+      'is-logo-slide', isLogoSlide
+    );
+
+    // Display the new image
+    galleryImage.src = slide.src;
+    galleryImage.alt = slide.alt;
+    galleryImage.style.visibility = 'visible';
+
+    chapterSlideIndex = newIndex;
+
+    // Update counter and caption
+    galleryRatio.textContent =
+      `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
+
+    galleryCaption.textContent = slide.caption;
+
+    // Update thumbnails
+    $$('.gallery-thumb').forEach((button, itemIndex) => {
+      button.classList.toggle(
+        'active',
+        itemIndex === chapterSlideIndex
+      );
+
+      button.setAttribute(
+        'aria-current',
+        itemIndex === chapterSlideIndex ? 'true' : 'false'
+      );
+    });
+  };
+
+  nextImage.onerror = function () {
+    if (requestId !== slideRequestId) return;
+
+    galleryImage.style.visibility = 'visible';
+    console.error('Unable to load:', slide.src);
+  };
+
+  nextImage.src = slide.src;
 }
 
 if (galleryImage) {

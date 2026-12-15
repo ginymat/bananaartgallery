@@ -286,18 +286,30 @@ const chapterGallery = $('#chapterGallery');
 
 function showChapterSlide(index) {
   chapterSlideIndex = (index + chapterSlides.length) % chapterSlides.length;
+
   const slide = chapterSlides[chapterSlideIndex];
   const isLogoSlide = Boolean(slide.logo);
-  galleryImage.src = slide.src;
-  galleryImage.alt = slide.alt;
+
+  // Update slide layout before changing the image
   galleryImage.closest('.gallery-stage').classList.toggle('is-logo-slide', isLogoSlide);
   chapterGallery.classList.toggle('is-logo-slide', isLogoSlide);
   $('.hero').classList.toggle('is-logo-slide', isLogoSlide);
+
+  // Update image
+  galleryImage.src = slide.src;
+  galleryImage.alt = slide.alt;
+
+  // Update slide counter and caption
   galleryRatio.textContent = `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
   galleryCaption.textContent = slide.caption;
+
+  // Update thumbnail selection
   $$('.gallery-thumb').forEach((button, itemIndex) => {
     button.classList.toggle('active', itemIndex === chapterSlideIndex);
-    button.setAttribute('aria-current', itemIndex === chapterSlideIndex ? 'true' : 'false');
+    button.setAttribute(
+      'aria-current',
+      itemIndex === chapterSlideIndex ? 'true' : 'false'
+    );
   });
 }
 

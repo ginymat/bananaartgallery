@@ -271,7 +271,7 @@ render();
 
 // Exhibition image gallery inspired by the referenced chapter-detail structure.
 const chapterSlides = [
-  { src: '/assets/banana-logo-white.png', alt: 'Banana logo on a white background', caption: '', logo: true },
+  { src: './banana-logo-white.png', alt: 'Banana logo on a white background', caption: '', logo: true },
   { src: imageBase + 'image-1.webp', alt: 'Light falls across an installation made of sheer fabric, paper, and glass', caption: 'The Edge of Perception · Gallery view' },
   { src: imageBase + 'image-2.webp', alt: 'Tidal Memory, an oil painting by Chen Zhiwei', caption: 'Chen Zhiwei · Tidal Memory' },
   { src: imageBase + 'image-3.webp', alt: 'A Study of Light, a blown-glass sculpture by Xu Ting’an', caption: 'Xu Ting’an · A Study of Light' },

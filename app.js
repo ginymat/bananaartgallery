@@ -1,4 +1,4 @@
-const imageBase = '/manus-storage/public/async-images/vtBDn3hPbNKRYf5TgYmiL0/';
+const imageBase = './';
 const artworks = [
   {
     id: 'tidal-memory', title: 'Tidal Memory', artist: 'Chen Zhiwei', category: 'Painting', year: '2026',
@@ -284,8 +284,7 @@ const galleryCaption = $('#galleryCaption');
 const galleryThumbs = $('#galleryThumbs');
 const chapterGallery = $('#chapterGallery');
 
-function showChapterSlide(index) {
-  let slideRequestId = 0;
+let slideRequestId = 0;
 
 function showChapterSlide(index) {
   const newIndex =

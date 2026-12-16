@@ -286,61 +286,44 @@ const chapterGallery = $('#chapterGallery');
 
 let slideRequestId = 0;
 function showChapterSlide(index) {
-  const newIndex =
-    (index + chapterSlides.length) % chapterSlides.length;
+  if (!galleryImage || !chapterGallery || !galleryRatio || !galleryCaption) return;
 
+  const newIndex = ((index % chapterSlides.length) + chapterSlides.length) % chapterSlides.length;
   const slide = chapterSlides[newIndex];
   const isLogoSlide = Boolean(slide.logo);
   const requestId = ++slideRequestId;
 
   chapterSlideIndex = newIndex;
+  galleryRatio.textContent = `${newIndex + 1} / ${chapterSlides.length}`;
+  galleryCaption.textContent = slide.caption || '';
 
-  // Update slide number immediately
-  galleryRatio.textContent =
-    `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
-
-  galleryCaption.textContent = slide.caption;
-
-  // Update thumbnails
-  $$('.gallery-thumb').forEach((button, itemIndex) => {
-    const active = itemIndex === chapterSlideIndex;
-
+  $$('.gallery-thumb', galleryThumbs).forEach((button, itemIndex) => {
+    const active = itemIndex === newIndex;
     button.classList.toggle('active', active);
     button.setAttribute('aria-current', String(active));
   });
 
-  // Hide previous image while loading
+  // Apply layout before swapping the image to prevent the logo jumping left.
+  galleryImage.closest('.gallery-stage')?.classList.toggle('is-logo-slide', isLogoSlide);
+  chapterGallery.classList.toggle('is-logo-slide', isLogoSlide);
+  $('.hero')?.classList.toggle('is-logo-slide', isLogoSlide);
   galleryImage.style.visibility = 'hidden';
 
   const nextImage = new Image();
-
-  nextImage.onload = function () {
+  nextImage.onload = () => {
     if (requestId !== slideRequestId) return;
-
-    galleryImage.closest('.gallery-stage')
-      .classList.toggle('is-logo-slide', isLogoSlide);
-
-    chapterGallery.classList.toggle(
-      'is-logo-slide', isLogoSlide
-    );
-
-    $('.hero').classList.toggle(
-      'is-logo-slide', isLogoSlide
-    );
-
     galleryImage.src = slide.src;
     galleryImage.alt = slide.alt;
     galleryImage.style.visibility = 'visible';
   };
-
-  nextImage.onerror = function () {
+  nextImage.onerror = () => {
     if (requestId !== slideRequestId) return;
-
-    galleryImage.style.visibility = 'visible';
-
-    console.error('Unable to load:', slide.src);
+    galleryImage.removeAttribute('src');
+    galleryImage.alt = '';
+    galleryImage.style.visibility = 'hidden';
+    galleryCaption.textContent = `Image unavailable: ${slide.src}`;
+    console.error('Banana gallery image failed to load:', slide.src);
   };
-
   nextImage.src = slide.src;
 }
 

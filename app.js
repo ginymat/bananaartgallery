@@ -346,10 +346,22 @@ function showChapterSlide(index) {
 
 if (galleryImage) {
  galleryThumbs.innerHTML = chapterSlides.map((slide, index) => {
- const label = slide.logo ? 'Show Banana logo' : `Show image ${index + 1}`;
- return `<button class="gallery-thumb ${index === 0 ? 'active' : ''}" data-gallery-index="${index}" aria-label="${label}" aria-current="${index === 0 ? 'true' : 'false'}"><img src="${slide.src}" alt loading="lazy"><span>0${index + 1}</span></button>`;
- }).join('');
- $('#galleryPrev').addEventListener('click', () => showChapterSlide(chapterSlideIndex - 1));
+  const label = slide.logo
+    ? 'Show Banana logo'
+    : `Show image ${index + 1}`;
+
+  return `
+    <button
+      class="gallery-thumb ${index === 0 ? 'active' : ''}"
+      data-gallery-index="${index}"
+      aria-label="${label}"
+      aria-current="${index === 0 ? 'true' : 'false'}">
+      <img src="${slide.src}" alt="" loading="lazy">
+      <span>0${index + 1}</span>
+    </button>
+  `;
+}).join('');
+   $('#galleryPrev').addEventListener('click', () => showChapterSlide(chapterSlideIndex - 1));
  $('#galleryNext').addEventListener('click', () => showChapterSlide(chapterSlideIndex + 1));
  galleryThumbs.addEventListener('click', event => {
  const button = event.target.closest('[data-gallery-index]');

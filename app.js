@@ -288,7 +288,6 @@ let slideRequestId = 0;
 
 function showChapterSlide(index) {
 
-Skip to main content
 
 
 
@@ -344,12 +343,8 @@ Skip to main content
 
 
 
-Auto
 
 
-
-Web search is on. Responses may include current web-based insights when they improve relevance and accuracy.
-Turn off
 
 
 const imageBase = '/manus-storage/public/async-images/vtBDn3hPbNKRYf5TgYmiL0/';
@@ -392,7 +387,11 @@ const modalBackdrop = $('#modalBackdrop');
 const modalContent = $('#modalContent');
 function escapeHtml(value) {
  return String(value).replace(/[&<>"']/g, char => ({
- '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+'&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'   
  }[char]));
 }
 function render() {

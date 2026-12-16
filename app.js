@@ -285,56 +285,65 @@ const galleryThumbs = $('#galleryThumbs');
 const chapterGallery = $('#chapterGallery');
 
 let slideRequestId = 0;
-
 function showChapterSlide(index) {
- const newIndex =
- (index + chapterSlides.length) % chapterSlides.length;
- const slide = chapterSlides[newIndex];
- const isLogoSlide = Boolean(slide.logo);
- const requestId = ++slideRequestId;
- // Hide the previous image immediately
- galleryImage.style.visibility = 'hidden';
- // Preload the next image
- const nextImage = new Image();
- nextImage.onload = function () {
- if (requestId !== slideRequestId) return;
- // Update the layout
- galleryImage.closest('.gallery-stage')
- .classList.toggle('is-logo-slide', isLogoSlide);
- chapterGallery.classList.toggle(
- 'is-logo-slide', isLogoSlide
- );
- $('.hero').classList.toggle(
- 'is-logo-slide', isLogoSlide
- );
- // Display the new image
- galleryImage.src = slide.src;
- galleryImage.alt = slide.alt;
- galleryImage.style.visibility = 'visible';
- chapterSlideIndex = newIndex;
- // Update counter and caption
- galleryRatio.textContent =
- `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
- galleryCaption.textContent = slide.caption;
- // Update thumbnails
- $$('.gallery-thumb').forEach((button, itemIndex) => {
- button.classList.toggle(
- 'active',
- itemIndex === chapterSlideIndex
- );
- button.setAttribute(
- 'aria-current',
- itemIndex === chapterSlideIndex ? 'true' : 'false'
- );
- });
- };
- nextImage.onerror = function () {
- if (requestId !== slideRequestId) return;
- galleryImage.style.visibility = 'visible';
- console.error('Unable to load:', slide.src);
- };
- nextImage.src = slide.src;
+  const newIndex =
+    (index + chapterSlides.length) % chapterSlides.length;
+
+  const slide = chapterSlides[newIndex];
+  const isLogoSlide = Boolean(slide.logo);
+  const requestId = ++slideRequestId;
+
+  chapterSlideIndex = newIndex;
+
+  // Update slide number immediately
+  galleryRatio.textContent =
+    `${chapterSlideIndex + 1} / ${chapterSlides.length}`;
+
+  galleryCaption.textContent = slide.caption;
+
+  // Update thumbnails
+  $$('.gallery-thumb').forEach((button, itemIndex) => {
+    const active = itemIndex === chapterSlideIndex;
+
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-current', String(active));
+  });
+
+  // Hide previous image while loading
+  galleryImage.style.visibility = 'hidden';
+
+  const nextImage = new Image();
+
+  nextImage.onload = function () {
+    if (requestId !== slideRequestId) return;
+
+    galleryImage.closest('.gallery-stage')
+      .classList.toggle('is-logo-slide', isLogoSlide);
+
+    chapterGallery.classList.toggle(
+      'is-logo-slide', isLogoSlide
+    );
+
+    $('.hero').classList.toggle(
+      'is-logo-slide', isLogoSlide
+    );
+
+    galleryImage.src = slide.src;
+    galleryImage.alt = slide.alt;
+    galleryImage.style.visibility = 'visible';
+  };
+
+  nextImage.onerror = function () {
+    if (requestId !== slideRequestId) return;
+
+    galleryImage.style.visibility = 'visible';
+
+    console.error('Unable to load:', slide.src);
+  };
+
+  nextImage.src = slide.src;
 }
+
 if (galleryImage) {
  galleryThumbs.innerHTML = chapterSlides.map((slide, index) => {
  const label = slide.logo ? 'Show Banana logo' : `Show image ${index + 1}`;

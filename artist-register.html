@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+   <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -160,18 +160,12 @@
   </main>
 
   <script type="module">
-    import {
-      createClient
-    } from "https://esm.sh/@supabase/supabase-js@2";
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // Replace these with your Supabase project details.
     const SUPABASE_URL = "https://vfnywsiqmwefzsxvmdve.supabase.co";
-    const SUPABASE_KEY = "const SUPABASE_KEY = "sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o"";
+    const SUPABASE_KEY = "sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o";
 
-    const supabase = createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const form = document.getElementById("registerForm");
     const message = document.getElementById("message");
@@ -183,14 +177,10 @@
       message.textContent = "";
       button.disabled = true;
 
-      const artistName =
-        document.getElementById("artistName").value.trim();
-
-      const email =
-        document.getElementById("email").value.trim();
-
-      const password =
-        document.getElementById("password").value;
+      const artistName = document.getElementById("artistName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const portfolio = document.getElementById("portfolio").value.trim();
 
       try {
         const { error } = await supabase.auth.signUp({
@@ -198,7 +188,8 @@
           password,
           options: {
             data: {
-              artist_name: artistName
+              artist_name: artistName,
+              portfolio_url: portfolio || null
             },
             emailRedirectTo: "https://bananaart.net/"
           }
@@ -214,5 +205,12 @@
         form.reset();
 
       } catch (error) {
-        message.textContent =
-          error
+        message.textContent = error.message || "Submission failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+
+</body>
+</html>

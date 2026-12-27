@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banana Art | Admin Dashboard</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f6f8fc;
+      color: #142747;
+    }
+
+    header {
+      background: #142747;
+      color: white;
+      padding: 22px 35px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 45px auto;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      margin-bottom: 25px;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 10px 0;
+      border: 1px solid #ccd5e2;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .primary {
+      background: #142747;
+      color: white;
+    }
+
+    .approve {
+      background: #15803d;
+      color: white;
+      margin-right: 8px;
+    }
+
+    .reject {
+      background: #b91c1c;
+      color: white;
+    }
+
+    .logout {
+      float: right;
+      background: white;
+      color: #142747;
+    }
+
+    .artist {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 20px 0;
+    }
+
+    .artist:last-child {
+      border-bottom: none;
+    }
+
+    .status {
+      font-weight: bold;
+      text-transform: capitalize;
+    }
+
+    .pending {
+      color: #b45309;
+    }
+
+    .approved {
+      color: #15803d;
+    }
+
+    .rejected {
+      color: #b91c1c;
+    }
+
+    #dashboard {
+      display: none;
+    }
+
+    #message {
+      margin-top: 15px;
+      color: #b91c1c;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  Banana Art | Admin Dashboard
+  <button class="logout" id="logoutBtn" style="display:none;">
+    Logout
+  </button>
+</header>
+
+<main>
+
+  <section class="card" id="loginSection">
+    <h2>Admin Login</h2>
+
+    <input type="email" id="email" placeholder="Email address">
+    <input type="password" id="password" placeholder="Password">
+
+    <button class="primary" id="loginBtn">
+      Login
+    </button>
+
+    <p id="message"></p>
+  </section>
+
+  <section id="dashboard">
+
+    <div class="card">
+      <h2>Artist Applications</h2>
+      <p>Review and manage artist registration requests.</p>
+      <div id="artistList">Loading applications...</div>
+    </div>
+
+  </section>
+
+</main>
+
+<script type="module">
+
+import { createClient } from
+"https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL =
+"https://vfnywsiqmwefzsvxmdve.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_8M0OQbSUqVUAwQyiKXNi_Q_ARSD9P6o";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginSection = document.getElementById("loginSection");
+const dashboard = document.getElementById("dashboard");
+const logoutBtn = document.getElementById("logoutBtn");
+const message = document.getElementById("message");
+
+document.getElementById("loginBtn").addEventListener("click", login);
+logoutBtn.addEventListener("click", logout);
+
+async function login() {
+
+  message.textContent = "";
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    message.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  const { data, error } =
+    await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  await checkAdmin(data.user.id);
+}
+
+async function checkAdmin(userId) {
+
+  const { data, error } = await supabase
+    .from("admin_users")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error || !data) {
+    message.textContent = "Access denied. Admin account required.";
+    await supabase.auth.signOut();
+    return;
+  }
+
+  loginSection.style.display = "none";
+  dashboard.style.display = "block";
+  logoutBtn.style.display = "inline-block";
+
+  await loadArtists();
+}
+
+async function loadArtists() {
+
+  const artistList = document.getElementById("artistList");
+
+  const { data, error } = await supabase
+    .from("artist_profiles")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    artistList.textContent = error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    artistList.textContent = "No artist applications found.";
+    return;
+  }
+
+  artistList.innerHTML = "";
+
+  data.forEach(artist => {
+
+    const div = document.createElement("div");
+    div.className = "artist";
+
+    const name = document.createElement("h3");
+    name.textContent = artist.artist_name || "Unnamed Artist";
+
+    const email = document.createElement("p");
+    email.textContent = artist.email || "";
+
+    const status = document.createElement("p");
+    status.className = "status " + artist.approval_status;
+    status.textContent = "Status: " + artist.approval_status;
+
+    div.appendChild(name);
+    div.appendChild(email);
+    div.appendChild(status);
+
+    if (artist.approval_status === "pending") {
+
+      const approveBtn = document.createElement("button");
+      approveBtn.textContent = "Approve";
+      approveBtn.className = "approve";
+
+      approveBtn.onclick = () =>
+        updateStatus(artist.id, "approved");
+
+      const rejectBtn = document.createElement("button");
+      rejectBtn.textContent = "Reject";
+      rejectBtn.className = "reject";
+
+      rejectBtn.onclick = () =>
+        updateStatus(artist.id, "rejected");
+
+      div.appendChild(approveBtn);
+      div.appendChild(rejectBtn);
+    }
+
+    artistList.appendChild(div);
+  });
+}
+
+async function updateStatus(id, status) {
+
+  const { error } = await supabase
+    .from("artist_profiles")
+    .update({ approval_status: status })
+    .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await loadArtists();
+}
+
+async function logout() {
+
+  await supabase.auth.signOut();
+
+  dashboard.style.display = "none";
+  loginSection.style.display = "block";
+  logoutBtn.style.display = "none";
+
+  document.getElementById("password").value = "";
+  message.textContent = "";
+}
+
+</script>
+
+</body>
+</html>

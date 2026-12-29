@@ -301,7 +301,7 @@ async function updateStatus(artist, status) {
 
   if (status === "approved" && artist.email) {
     const { data: fnData, error: fnError } = await supabase.functions.invoke(
-      "send-approval-email",
+      "swift-api",
       {
         body: {
           email: artist.email,

@@ -156,15 +156,11 @@
 </main>
 
 <script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-import { createClient } from
-"https://esm.sh/@supabase/supabase-js@2";
-
-const SUPABASE_URL =
-"https://vfnywsiqmwefzsvxmdve.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o";
+const SUPABASE_URL = "https://vfnywsiqmwefzsvxmdve.supabase.co";
+const SUPABASE_KEY = "sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o";
+const EMAIL_FUNCTION_NAME = "swift-api";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -177,7 +173,6 @@ document.getElementById("loginBtn").addEventListener("click", login);
 logoutBtn.addEventListener("click", logout);
 
 async function login() {
-
   message.textContent = "";
 
   const email = document.getElementById("email").value.trim();
@@ -188,11 +183,10 @@ async function login() {
     return;
   }
 
-  const { data, error } =
-    await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
 
   if (error) {
     message.textContent = error.message;
@@ -203,7 +197,6 @@ async function login() {
 }
 
 async function checkAdmin(userId) {
-
   const { data, error } = await supabase
     .from("admin_users")
     .select("id")
@@ -224,7 +217,6 @@ async function checkAdmin(userId) {
 }
 
 async function loadArtists() {
-
   const artistList = document.getElementById("artistList");
 
   const { data, error } = await supabase
@@ -245,7 +237,6 @@ async function loadArtists() {
   artistList.innerHTML = "";
 
   data.forEach(artist => {
-
     const div = document.createElement("div");
     div.className = "artist";
 
@@ -264,28 +255,22 @@ async function loadArtists() {
     div.appendChild(status);
 
     if (artist.approval_status === "pending") {
-
       const approveBtn = document.createElement("button");
       approveBtn.textContent = "Approve";
       approveBtn.className = "approve";
-
-      approveBtn.onclick = () =>
-        updateStatus(artist, "approved");
+      approveBtn.onclick = () => updateStatus(artist, "approved");
 
       const rejectBtn = document.createElement("button");
       rejectBtn.textContent = "Reject";
       rejectBtn.className = "reject";
+      rejectBtn.onclick = async () => {
+        const confirmed = confirm(
+          `Are you sure you want to reject ${artist.artist_name || "this artist"}?\n\nA rejection email will be sent to ${artist.email}.`
+        );
+        if (!confirmed) return;
+        await updateStatus(artist, "rejected");
+      };
 
-    rejectBtn.onclick = async () => {
-  const confirmed = confirm(
-    `Are you sure you want to reject ${artist.artist_name || "this artist"}?\n\nA rejection email will be sent to ${artist.email}.`
-  );
-
-  if (!confirmed) return;
-
-  await updateStatus(artist, "rejected");
-};
-      
       div.appendChild(approveBtn);
       div.appendChild(rejectBtn);
     }
@@ -295,7 +280,6 @@ async function loadArtists() {
 }
 
 async function updateStatus(artist, status) {
-
   const { error } = await supabase
     .from("artist_profiles")
     .update({ approval_status: status })
@@ -306,26 +290,23 @@ async function updateStatus(artist, status) {
     return;
   }
 
-  if (
-  (status === "approved" || status === "rejected") &&
-  artist.email
-) {
+  if ((status === "approved" || status === "rejected") && artist.email) {
     const { data: fnData, error: fnError } = await supabase.functions.invoke(
-      "swift-api",
+      EMAIL_FUNCTION_NAME,
       {
         body: {
           email: artist.email,
           name: artist.artist_name || "Artist",
-          status: "swift-api",
-        },
+          status
+        }
       }
     );
 
     if (fnError) {
-      console.error("Failed to send approval email:", fnError);
-      alert("Status updated, but sending approval email failed. Check console.");
+      console.error("Failed to send status email:", fnError);
+      alert("Status updated, but sending email failed. Check console.");
     } else {
-      console.log("Approval email result:", fnData);
+      console.log("Status email result:", fnData);
     }
   }
 
@@ -333,7 +314,6 @@ async function updateStatus(artist, status) {
 }
 
 async function logout() {
-
   await supabase.auth.signOut();
 
   dashboard.style.display = "none";
@@ -343,7 +323,6 @@ async function logout() {
   document.getElementById("password").value = "";
   message.textContent = "";
 }
-
 </script>
 
 </body>

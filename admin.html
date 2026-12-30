@@ -276,9 +276,16 @@ async function loadArtists() {
       rejectBtn.textContent = "Reject";
       rejectBtn.className = "reject";
 
-      rejectBtn.onclick = () =>
-        updateStatus(artist, "rejected");
+    rejectBtn.onclick = async () => {
+  const confirmed = confirm(
+    `Are you sure you want to reject ${artist.artist_name || "this artist"}?\n\nA rejection email will be sent to ${artist.email}.`
+  );
 
+  if (!confirmed) return;
+
+  await updateStatus(artist, "rejected");
+};
+      
       div.appendChild(approveBtn);
       div.appendChild(rejectBtn);
     }

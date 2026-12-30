@@ -306,14 +306,17 @@ async function updateStatus(artist, status) {
     return;
   }
 
-  if (status === "approved" && artist.email) {
+  if (
+  (status === "approved" || status === "rejected") &&
+  artist.email
+) {
     const { data: fnData, error: fnError } = await supabase.functions.invoke(
       "swift-api",
       {
         body: {
           email: artist.email,
           name: artist.artist_name || "Artist",
-          status: "approved",
+          status: "swift-api",
         },
       }
     );

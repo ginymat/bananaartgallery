@@ -4,9 +4,46 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Artist Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f6f7f9;
+      color: #18181b;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main {
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 32px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+    }
+    p {
+      margin: 0 0 20px;
+      line-height: 1.6;
+      color: #3f3f46;
+    }
+    button {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #3f3f46;
+    }
+  </style>
 </head>
 <body>
-  <main style="max-width: 720px; margin: 48px auto; font-family: system-ui, sans-serif;">
+  <main>
     <h1>Artist Dashboard</h1>
     <p id="status">正在檢查登入狀態…</p>
     <button id="logoutBtn" type="button" hidden>Sign Out</button>
@@ -15,16 +52,20 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    // 換成你專案的 Supabase URL 與 anon key
-    const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+    // 換成你專案的 Supabase URL 與 anon key（與 artist-login.html 保持一致）
+    const SUPABASE_URL = 'https://vfnywsiqmwefzsvxmdve.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o';
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const statusEl = document.getElementById('status');
     const logoutBtn = document.getElementById('logoutBtn');
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
+    const { data: { session }, error } = await supabase.auth.getSession();
+
+    if (error) {
+      statusEl.textContent = `讀取登入狀態失敗：${error.message}`;
+    } else if (!session) {
+      statusEl.textContent = '目前沒有讀到登入狀態，正在返回登入頁…';
       window.location.replace('/artist-login.html');
     } else {
       statusEl.textContent = `已登入：${session.user.email}`;

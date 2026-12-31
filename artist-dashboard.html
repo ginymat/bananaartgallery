@@ -1,1 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Artist Dashboard</title>
+</head>
+<body>
+  <main style="max-width: 720px; margin: 48px auto; font-family: system-ui, sans-serif;">
+    <h1>Artist Dashboard</h1>
+    <p id="status">正在檢查登入狀態…</p>
+    <button id="logoutBtn" type="button" hidden>Sign Out</button>
+  </main>
 
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    // 換成你專案的 Supabase URL 與 anon key
+    const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusEl = document.getElementById('status');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      window.location.replace('/artist-login.html');
+    } else {
+      statusEl.textContent = `已登入：${session.user.email}`;
+      logoutBtn.hidden = false;
+    }
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      window.location.replace('/artist-login.html');
+    });
+  </script>
+</body>
+</html>

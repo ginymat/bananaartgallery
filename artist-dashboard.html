@@ -66,7 +66,7 @@
       statusEl.textContent = `讀取登入狀態失敗：${error.message}`;
     } else if (!session) {
       statusEl.textContent = '目前沒有讀到登入狀態，正在返回登入頁…';
-      //window.location.replace('/artist-login.html');
+      window.location.replace('/artist-login.html');
     } else {
       statusEl.textContent = `已登入：${session.user.email}`;
       logoutBtn.hidden = false;
@@ -74,7 +74,7 @@
 
     logoutBtn.addEventListener('click', async () => {
       await supabase.auth.signOut();
-      //window.location.replace('/artist-login.html');
+      window.location.replace('/artist-login.html');
     });
   </script>
 </body>

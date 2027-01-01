@@ -1,81 +1,320 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Artist Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banana Art | Artist Dashboard</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      background: #f6f7f9;
-      color: #18181b;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: Arial, sans-serif;
+      background: #f6f8fc;
+      color: #142747;
     }
+
+    header {
+      background: #142747;
+      color: #ffffff;
+      padding: 22px 35px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
     main {
-      max-width: 720px;
-      margin: 48px auto;
-      padding: 32px;
+      max-width: 1100px;
+      margin: 45px auto;
+      padding: 0 20px;
+    }
+
+    .card {
       background: #ffffff;
+      padding: 30px;
       border-radius: 12px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      margin-bottom: 25px;
     }
-    h1 {
-      margin: 0 0 12px;
-      font-size: 28px;
+
+    h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
     }
+
     p {
-      margin: 0 0 20px;
+      margin: 0 0 16px;
       line-height: 1.6;
-      color: #3f3f46;
+      color: #334155;
     }
-    button {
-      padding: 10px 18px;
-      border: 0;
-      border-radius: 8px;
-      background: #18181b;
-      color: #ffffff;
+
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-weight: bold;
       font-size: 14px;
-      cursor: pointer;
+      color: #142747;
     }
-    button:hover {
-      background: #3f3f46;
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccd5e2;
+      border-radius: 7px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #142747;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .primary {
+      background: #142747;
+      color: #ffffff;
+      margin-top: 20px;
+    }
+
+    .primary:hover {
+      background: #1e3a66;
+    }
+
+    .logout {
+      float: right;
+      background: #ffffff;
+      color: #142747;
+      padding: 9px 16px;
+      font-weight: bold;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+      background: #e2e8f0;
+      color: #142747;
+      text-transform: capitalize;
+    }
+
+    .badge.pending {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .badge.approved {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .badge.rejected {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .save-message {
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .save-message.success {
+      color: #15803d;
+    }
+
+    .save-message.error {
+      color: #b91c1c;
     }
   </style>
 </head>
 <body>
+  <header>
+    Banana Art | Artist Dashboard
+    <button class="logout" id="logoutBtn" type="button" style="display:none;">
+      Logout
+    </button>
+  </header>
+
   <main>
-    <h1>Artist Dashboard</h1>
-    <p id="status">正在檢查登入狀態…</p>
-    <button id="logoutBtn" type="button" hidden>Sign Out</button>
+    <section class="card">
+      <h2>Account Overview</h2>
+      <p id="status">Checking login status...</p>
+      <div class="meta-row" id="profileMeta" style="display:none;">
+        <span class="badge" id="approvalBadge">Status: checking</span>
+        <span id="artistNameText"></span>
+      </div>
+    </section>
+
+    <section class="card" id="profileCard" style="display:none;">
+      <h2>Edit Artist Profile</h2>
+      <p>Update your public artist details. Changes will sync with the dashboard.</p>
+
+      <form id="profileForm">
+        <label for="artistName">Artist Name</label>
+        <input
+          type="text"
+          id="artistName"
+          maxlength="100"
+          placeholder="Your artist name"
+          required
+        />
+
+        <label for="portfolioUrl">Portfolio Link</label>
+        <input
+          type="url"
+          id="portfolioUrl"
+          placeholder="https://"
+        />
+
+        <label for="bio">Artist Bio</label>
+        <textarea
+          id="bio"
+          maxlength="1000"
+          placeholder="Tell collectors about your art, style, and background..."
+        ></textarea>
+
+        <button class="primary" id="saveBtn" type="submit">
+          Save Profile
+        </button>
+      </form>
+
+      <p id="saveMessage" class="save-message" role="status"></p>
+    </section>
   </main>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // 換成你專案的 Supabase URL 與 anon key（與 artist-login.html 保持一致）
-    const SUPABASE_URL = 'https://vfnywsiqmwefzsvxmdve.supabase.co/rest/v1/';
-    const SUPABASE_ANON_KEY = 'sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const SUPABASE_URL = "https://vfnywsiqmwefzsvxmdve.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_8MOOQbSUqVUAwQyiKXNi_Q_ARSD9P6o";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const statusEl = document.getElementById('status');
-    const logoutBtn = document.getElementById('logoutBtn');
+    const statusEl = document.getElementById("status");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const profileMeta = document.getElementById("profileMeta");
+    const approvalBadge = document.getElementById("approvalBadge");
+    const artistNameText = document.getElementById("artistNameText");
+    const profileCard = document.getElementById("profileCard");
 
-    const { data: { session }, error } = await supabase.auth.getSession();
+    const profileForm = document.getElementById("profileForm");
+    const artistNameInput = document.getElementById("artistName");
+    const portfolioUrlInput = document.getElementById("portfolioUrl");
+    const bioInput = document.getElementById("bio");
+    const saveBtn = document.getElementById("saveBtn");
+    const saveMessage = document.getElementById("saveMessage");
 
-    if (error) {
-      statusEl.textContent = `讀取登入狀態失敗：${error.message}`;
-    } else if (!session) {
-      statusEl.textContent = '目前沒有讀到登入狀態，正在返回登入頁…';
-      window.location.replace('/artist-login.html');
-    } else {
-      statusEl.textContent = `已登入：${session.user.email}`;
-      logoutBtn.hidden = false;
+    let currentUser = null;
+
+    async function loadDashboard() {
+      const { data: { session }, error } = await supabase.auth.getSession();
+
+      if (error) {
+        statusEl.textContent = `Failed to verify login status: ${error.message}`;
+        return;
+      }
+
+      if (!session) {
+        window.location.replace("/artist-login.html");
+        return;
+      }
+
+      currentUser = session.user;
+      statusEl.textContent = `Signed in as: ${currentUser.email}`;
+      logoutBtn.style.display = "inline-block";
+      profileCard.style.display = "block";
+
+      const { data: profile, error: profileError } = await supabase
+        .from("artist_profiles")
+        .select("artist_name, portfolio_url, bio, approval_status")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      profileMeta.style.display = "flex";
+
+      if (profileError) {
+        approvalBadge.textContent = "Status: unavailable";
+        artistNameText.textContent = `Could not load profile (${profileError.message})`;
+        return;
+      }
+
+      const statusValue = profile?.approval_status || "pending";
+      approvalBadge.className = `badge ${statusValue}`;
+      approvalBadge.textContent = `Status: ${statusValue}`;
+      artistNameText.textContent = profile?.artist_name
+        ? `Artist Name: ${profile.artist_name}`
+        : "Artist name not set yet";
+
+      artistNameInput.value = profile?.artist_name || "";
+      portfolioUrlInput.value = profile?.portfolio_url || "";
+      bioInput.value = profile?.bio || "";
     }
 
-    logoutBtn.addEventListener('click', async () => {
-      await supabase.auth.signOut();
-      window.location.replace('/artist-login.html');
+    profileForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!currentUser) return;
+
+      saveMessage.textContent = "";
+      saveMessage.className = "save-message";
+      saveBtn.disabled = true;
+
+      const updatedName = artistNameInput.value.trim();
+      const updatedPortfolio = portfolioUrlInput.value.trim() || null;
+      const updatedBio = bioInput.value.trim() || null;
+
+      const { error } = await supabase
+        .from("artist_profiles")
+        .update({
+          artist_name: updatedName,
+          portfolio_url: updatedPortfolio,
+          bio: updatedBio
+        })
+        .eq("id", currentUser.id);
+
+      saveBtn.disabled = false;
+
+      if (error) {
+        saveMessage.className = "save-message error";
+        saveMessage.textContent = `Save failed: ${error.message}`;
+        return;
+      }
+
+      artistNameText.textContent = `Artist Name: ${updatedName}`;
+      saveMessage.className = "save-message success";
+      saveMessage.textContent = "Profile saved successfully!";
     });
+
+    logoutBtn.addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      window.location.replace("/artist-login.html");
+    });
+
+    await loadDashboard();
   </script>
 </body>
 </html>

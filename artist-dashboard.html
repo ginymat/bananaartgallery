@@ -276,7 +276,7 @@
       statusNotice.className = "notice";
       statusNotice.textContent = "";
 
-      const isRejected = statusValue === "rejected";
+      const isLocked = statusValue !== "approved";
       const isApproved = statusValue === "approved";
 
       artistNameInput.disabled = isRejected;

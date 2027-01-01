@@ -68,6 +68,13 @@
       color: #142747;
     }
 
+    input:disabled,
+    textarea:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
     textarea {
       min-height: 110px;
       resize: vertical;
@@ -83,7 +90,7 @@
 
     button:disabled {
       opacity: 0.6;
-      cursor: wait;
+      cursor: not-allowed;
     }
 
     .primary {
@@ -92,7 +99,7 @@
       margin-top: 20px;
     }
 
-    .primary:hover {
+    .primary:hover:not(:disabled) {
       background: #1e3a66;
     }
 
@@ -138,6 +145,26 @@
       color: #b91c1c;
     }
 
+    .notice {
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .notice.pending {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .notice.rejected {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
     .save-message {
       margin-top: 14px;
       font-size: 14px;
@@ -169,11 +196,12 @@
         <span class="badge" id="approvalBadge">Status: checking</span>
         <span id="artistNameText"></span>
       </div>
+      <div id="statusNotice" style="display:none;"></div>
     </section>
 
     <section class="card" id="profileCard" style="display:none;">
       <h2>Edit Artist Profile</h2>
-      <p>Update your public artist details. Changes will sync with the dashboard.</p>
+      <p id="profileSubtitle">Update your public artist details. Changes will sync with the dashboard.</p>
 
       <form id="profileForm">
         <label for="artistName">Artist Name</label>
@@ -206,6 +234,11 @@
 
       <p id="saveMessage" class="save-message" role="status"></p>
     </section>
+
+    <section class="card" id="artworkCard" style="display:none;">
+      <h2>Artworks</h2>
+      <p id="artworkMessage"></p>
+    </section>
   </main>
 
   <script type="module">
@@ -220,8 +253,10 @@
     const profileMeta = document.getElementById("profileMeta");
     const approvalBadge = document.getElementById("approvalBadge");
     const artistNameText = document.getElementById("artistNameText");
-    const profileCard = document.getElementById("profileCard");
+    const statusNotice = document.getElementById("statusNotice");
 
+    const profileCard = document.getElementById("profileCard");
+    const profileSubtitle = document.getElementById("profileSubtitle");
     const profileForm = document.getElementById("profileForm");
     const artistNameInput = document.getElementById("artistName");
     const portfolioUrlInput = document.getElementById("portfolioUrl");
@@ -229,7 +264,51 @@
     const saveBtn = document.getElementById("saveBtn");
     const saveMessage = document.getElementById("saveMessage");
 
+    const artworkCard = document.getElementById("artworkCard");
+    const artworkMessage = document.getElementById("artworkMessage");
+
     let currentUser = null;
+    let currentStatus = "pending";
+
+    function applyApprovalRestrictions(statusValue) {
+      currentStatus = statusValue;
+      statusNotice.style.display = "none";
+      statusNotice.className = "notice";
+      statusNotice.textContent = "";
+
+      const isRejected = statusValue === "rejected";
+      const isApproved = statusValue === "approved";
+
+      artistNameInput.disabled = isRejected;
+      portfolioUrlInput.disabled = isRejected;
+      bioInput.disabled = isRejected;
+      saveBtn.disabled = isRejected;
+
+      if (statusValue === "pending") {
+        statusNotice.style.display = "block";
+        statusNotice.className = "notice pending";
+        statusNotice.textContent =
+          "Your application is currently under review. You can update your basic profile details below, but artwork uploads are locked until your account is approved.";
+        profileSubtitle.textContent =
+          "You may complete or update your profile while awaiting review.";
+        artworkCard.style.display = "block";
+        artworkMessage.textContent =
+          "Artwork submission will unlock once an admin approves your account.";
+      } else if (isRejected) {
+        statusNotice.style.display = "block";
+        statusNotice.className = "notice rejected";
+        statusNotice.textContent =
+          "Your artist application was not approved. Profile editing and artwork uploads are disabled. Please contact support if you believe this is an error.";
+        profileSubtitle.textContent = "Editing is disabled for this account.";
+        artworkCard.style.display = "none";
+      } else if (isApproved) {
+        profileSubtitle.textContent =
+          "Update your public artist details. Changes will sync with the dashboard.";
+        artworkCard.style.display = "block";
+        artworkMessage.textContent =
+          "Your account is approved and ready for artwork uploads.";
+      }
+    }
 
     async function loadDashboard() {
       const { data: { session }, error } = await supabase.auth.getSession();
@@ -273,11 +352,13 @@
       artistNameInput.value = profile?.artist_name || "";
       portfolioUrlInput.value = profile?.portfolio_url || "";
       bioInput.value = profile?.bio || "";
+
+      applyApprovalRestrictions(statusValue);
     }
 
     profileForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || currentStatus === "rejected") return;
 
       saveMessage.textContent = "";
       saveMessage.className = "save-message";
